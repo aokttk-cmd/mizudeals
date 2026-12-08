@@ -389,6 +389,12 @@ h1, h2, h3 { font-family: var(--display); line-height: 1; margin: 0; letter-spac
 .newsletter input:focus { border-color: var(--amber); }
 .newsletter input::placeholder { color: rgba(255,255,255,.65); }
 .footer .btn::before { background: var(--ink); }
+.footer__links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 20px; padding: 0; list-style: none; }
+.footer__links a { font-weight: 600; }
+.footer__links a:hover { text-decoration: underline; }
+.footer__note { max-width: 760px; margin: 0 0 28px; font-size: .9rem; opacity: .85; }
+.see-all { display: inline-block; margin-top: 8px; color: var(--amber); font-weight: 700; }
+.see-all:hover { text-decoration: underline; }
 .footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.25); font-size: .9rem; }
 
 /* ---------- Modal & toast ---------- */
@@ -414,7 +420,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1; margin: 0; letter-spac
 .store__logo img { width: 70%; height: 70%; object-fit: contain; }
 .empty-note { grid-column: 1 / -1; text-align: center; color: #5a6e7d; padding: 40px 0; }
 .modal__hint { margin: 0; color: #5a6e7d; font-size: .9rem; }
-.toast { position: fixed; left: 50%; bottom: 24px; z-index: 95; translate: -50% 140%; padding: .9em 1.4em; border-radius: 999px; background: var(--ink); color: var(--amber); font-weight: 700; border: 1px solid var(--amber); transition: translate .45s var(--ease); }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 95; translate: -50% calc(100% + 48px); padding: .9em 1.4em; border-radius: 999px; background: var(--ink); color: var(--amber); font-weight: 700; border: 1px solid var(--amber); transition: translate .45s var(--ease); }
 .toast.is-show { translate: -50% 0; }
 .splash { position: fixed; z-index: 96; width: 10px; height: 10px; border-radius: 50%; pointer-events: none; }
 

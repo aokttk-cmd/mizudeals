@@ -33,12 +33,25 @@ export const coupon = defineType({
         r.custom((value, ctx) => (ctx.parent?.type === 'code' && !value ? 'A code is required for code-type coupons' : true)),
     }),
     defineField({
-      name: 'url', title: 'Deal / affiliate link', type: 'url',
-      description: 'Where “Get deal” sends shoppers. Falls back to the store website.',
+      name: 'url', title: 'Offer link (optional)', type: 'url',
+      description: 'Leave empty to use the store’s affiliate link. Only fill this with an affiliate deep link to this exact offer: a plain store link here earns nothing.',
+    }),
+    defineField({
+      name: 'verifiedAt', title: 'Last checked', type: 'date',
+      description: 'The day someone on the team last tested this offer. Shown as “Verified {date}”. Update it whenever you re-test.',
+      initialValue: () => new Date().toISOString().slice(0, 10),
+    }),
+    defineField({
+      name: 'terms', title: 'Details & conditions', type: 'text', rows: 3,
+      description: 'Optional. Minimum spend, new customers only, excluded brands… Shown under “Details”.',
+    }),
+    defineField({
+      name: 'exclusive', title: 'Exclusive to Mizu Deals', type: 'boolean', initialValue: false,
+      description: 'Only tick this for codes the store created for you.',
     }),
     defineField({
       name: 'usedCount', title: '“Used” count', type: 'number',
-      description: 'Shown as “Used N times”.', initialValue: 0,
+      description: 'Shown as “Used N times”. Keep it honest (for example from network click reports): made-up numbers hurt trust.', initialValue: 0,
       validation: (r) => r.min(0).integer(),
     }),
     defineField({

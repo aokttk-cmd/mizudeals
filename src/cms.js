@@ -18,13 +18,36 @@ const QUERY = `{
   },
   "coupons": *[_type == "coupon" && trending != false && defined(store) && (!defined(expiresAt) || expiresAt > now())]
     | order(order asc, usedCount desc) {
-      "store": store->slug.current, title, type, code, url,
+      "id": _id, "store": store->slug.current, title, type, code, url,
       "used": coalesce(usedCount, 0), "cat": store->category
     },
   "guides": *[_type == "guide"] | order(publishedAt desc)[0...8] {
     tag, title, "date": publishedAt, "hue": color, "slug": slug.current
   },
   "faqs": *[_type == "faq"] | order(order asc) { "q": question, "a": answer }
+}`;
+
+// Everything the generated store pages need (scripts/build-pages.mjs). Includes coupons that
+// expired in the last 90 days, for the "Recently expired" list.
+const SITE_QUERY = `{
+  "stores": *[_type == "store" && defined(slug.current)] | order(name asc) {
+    "id": slug.current, name, "cat": category, color, website, affiliateUrl, subIdParam,
+    "featured": featured != false, "logo": logo.asset->url,
+    intro, about, howToUse, shipping, seoTitle, metaDescription,
+    "faqs": faqs[]{ "q": question, "a": answer },
+    "related": relatedStores[]->slug.current,
+    "author": author->{ name, role, bio, "photo": photo.asset->url },
+    "updated": _updatedAt
+  },
+  "coupons": *[_type == "coupon" && defined(store->slug.current)
+      && (!defined(expiresAt) || dateTime(expiresAt) > dateTime(now()) - 60*60*24*90)]
+    | order(order asc, usedCount desc) {
+      "id": _id, "store": store->slug.current, title, type, code, url,
+      "used": coalesce(usedCount, 0), expiresAt, verifiedAt, terms,
+      "exclusive": exclusive == true, "updated": _updatedAt
+    },
+  "faqs": *[_type == "faq"] | order(order asc) { "q": question, "a": answer },
+  "authors": *[_type == "author"] | order(name asc) { name, role, bio, "photo": photo.asset->url }
 }`;
 
 const fmtDate = (d) => {
@@ -55,17 +78,26 @@ function normalise(result) {
   };
 }
 
-export async function fetchFrom(host, timeoutMs) {
+export const fetchFrom = async (host, timeoutMs) => normalise(await query(QUERY, host, timeoutMs));
+
+/** Full content for the generated store pages (build time only). */
+export async function fetchSiteData(host, timeoutMs) {
+  const result = await query(SITE_QUERY, host, timeoutMs);
+  if (!result?.stores?.length) throw new Error('No stores published yet');
+  return result;
+}
+
+async function query(groq, host, timeoutMs) {
   const { projectId, dataset, apiVersion } = SANITY;
   const url = `https://${projectId}.${host}/${apiVersion}/data/query/${dataset}` +
-    `?query=${encodeURIComponent(QUERY)}&perspective=published`;
+    `?query=${encodeURIComponent(groq)}&perspective=published`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
     if (!res.ok) throw new Error(`${host} responded ${res.status}`);
     const { result } = await res.json();
-    return normalise(result);
+    return result;
   } catch (err) {
     throw new Error(`${host}: ${err.name === 'AbortError' ? `timed out after ${timeoutMs / 1000}s` : err.message}`);
   } finally {

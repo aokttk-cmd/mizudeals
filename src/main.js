@@ -14,7 +14,10 @@ const initials = (name) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 
 // Content comes from the CMS, so escape everything placed into HTML.
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const safeColor = (c) => (/^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#2b8cff');
-const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+// Store pages and click-out links are generated at build time by scripts/build-pages.mjs.
+const storeLink = (id) => `stores/${encodeURIComponent(id)}/coupons/`;
+// Every shop click goes through go/<store>/, which adds the affiliate link and a click label.
+const goLink = (c, from = 'home') => `go/${encodeURIComponent(c.store)}/?${c.id ? `c=${encodeURIComponent(c.id)}&` : ''}from=${from}`;
 
 // Filled by loadContent() during boot
 let allStores = [], stores = [], coupons = [], guides = [], faqs = [], storeById = {};
@@ -26,7 +29,7 @@ function render() {
   $('.marquee__track').innerHTML = names + names;
 
   $('.stores').innerHTML = stores.map((s) => `
-    <a href="#coupons" class="store" id="store-${esc(s.id)}" data-cat="${esc(s.cat)}" style="--c:${safeColor(s.color)}">
+    <a href="${storeLink(s.id)}" class="store" id="store-${esc(s.id)}" data-cat="${esc(s.cat)}" style="--c:${safeColor(s.color)}">
       <div class="store__logo">${s.logo
         ? `<img src="${esc(s.logo)}?w=120&h=120&fit=max&auto=format" alt="" loading="lazy" />`
         : esc(initials(s.name))}</div>
@@ -260,11 +263,6 @@ function initStores() {
       if (!reduced) gsap.to(card, { rotateY: (px - 0.5) * 16, rotateX: (0.5 - py) * 16, duration: 0.5, ease: 'power2.out' });
     });
     card.addEventListener('pointerleave', () => gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)' }));
-    card.addEventListener('click', (e) => {
-      // Jump to the store's category in the coupons filter
-      const chip = $(`.chip[data-cat="${card.dataset.cat}"]`);
-      if (chip) chip.click();
-    });
   });
   if (reduced) return;
   gsap.from('.store', {
@@ -293,11 +291,12 @@ function initCoupons() {
     if (!btn) return;
     const c = coupons[+btn.dataset.i];
     const s = storeById[c.store];
+    // The store opens in a new tab through the affiliate link (that click is what earns);
+    // for codes, this tab shows the code to copy.
+    window.open(goLink(c), '_blank', 'noopener');
     if (c.type === 'code') { openModal(c); return; }
     splash(e.clientX, e.clientY, safeColor(s.color));
-    const link = safeUrl(c.url) || safeUrl(s.website);
-    if (link) { window.open(link, '_blank', 'noopener'); toast(`Opening ${s.name} — deal applied ✦`); }
-    else toast(`Deal activated at ${s.name} ✦`);
+    toast(`Opening ${s.name}, deal applied ✦`);
   });
 
   if (reduced) return;
@@ -318,9 +317,10 @@ function openModal(c) {
   $('.modal__logo').style.background = safeColor(s.color);
   $('#modal-title').textContent = `${s.name}: ${c.title}`;
   $('.modal__code span').textContent = c.code;
-  const shop = $('.modal__shop'), link = safeUrl(c.url) || safeUrl(s.website);
-  shop.hidden = !link;
-  if (link) { shop.href = link; shop.textContent = `Shop at ${s.name} →`; }
+  const shop = $('.modal__shop');
+  shop.hidden = false;
+  shop.href = goLink(c);
+  shop.textContent = `Shop at ${s.name} →`;
   modal.hidden = false;
   lenis?.stop();
   gsap.fromTo('.modal__backdrop', { opacity: 0 }, { opacity: 1, duration: 0.3 });
@@ -370,9 +370,9 @@ function initSearch() {
   const show = () => {
     const q = input.value.trim().toLowerCase();
     if (!q) { list.classList.remove('is-open'); return; }
-    const hits = stores.filter((s) => s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)).slice(0, 6);
+    const hits = allStores.filter((s) => s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)).slice(0, 6);
     list.innerHTML = hits.length
-      ? hits.map((s) => `<li><a href="#store-${esc(s.id)}" data-id="${esc(s.id)}"><span class="coupon__dot" style="--c:${safeColor(s.color)}"></span><b>${esc(s.name)}</b><small>${s.coupons} coupon${s.coupons === 1 ? '' : 's'}</small></a></li>`).join('')
+      ? hits.map((s) => `<li><a href="${storeLink(s.id)}"><span class="coupon__dot" style="--c:${safeColor(s.color)}"></span><b>${esc(s.name)}</b><small>${s.coupons} coupon${s.coupons === 1 ? '' : 's'}</small></a></li>`).join('')
       : `<li class="empty">No stores match “${esc(input.value)}” yet.</li>`;
     list.classList.add('is-open');
     gsap.from($$('li', list), { y: 10, opacity: 0, stagger: 0.03, duration: 0.3 });
@@ -387,15 +387,6 @@ function initSearch() {
     const links = $$('a', list), i = links.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); links[Math.min(i + 1, links.length - 1)]?.focus(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); (i <= 0 ? input : links[i - 1]).focus(); }
-  });
-  list.addEventListener('click', (e) => {
-    const a = e.target.closest('a');
-    if (!a) return;
-    e.preventDefault();
-    list.classList.remove('is-open');
-    const card = $(`#store-${a.dataset.id}`);
-    lenis ? lenis.scrollTo(card, { offset: -120 }) : card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    gsap.fromTo(card, { boxShadow: '0 0 0 0 rgba(46,197,245,.9)' }, { boxShadow: '0 0 0 18px rgba(46,197,245,0)', duration: 1.2, delay: 0.8, repeat: 1 });
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('.search')) list.classList.remove('is-open'); });
   addEventListener('keydown', (e) => {
