@@ -20,6 +20,8 @@ export default defineConfig({
             S.divider(),
             S.documentTypeListItem('guide').title('Guides'),
             S.documentTypeListItem('faq').title('FAQs'),
+            S.divider(),
+            S.documentTypeListItem('author').title('Team members'),
           ]),
     }),
     visionTool(), // GROQ query playground (admins)

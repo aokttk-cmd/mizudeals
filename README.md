@@ -51,6 +51,10 @@ To earn from a store, fill its **Affiliate** tab in the Studio: the affiliate li
 
 Store pages are rebuilt by the scheduled deploy within about 10 minutes of a change in the Studio. To preview them locally: `npm run build` then `npm run preview`. Canonical links, the sitemap and robots.txt use `https://mizudeals.com` (the main address, also served from Hostinger). The repository variable `SITE_URL` can override it.
 
+### Dashboard at mizudeals.com/admin
+
+`npm run build` also builds the Studio into `dist/admin` (`scripts/build-admin.mjs`), so Hostinger serves the dashboard at **https://mizudeals.com/admin** after every push to `main`. Sign in with your own Sanity account (Google, GitHub or email); invite staff under **Members** in sanity.io/manage. Sign-in works because `https://mizudeals.com` and `https://www.mizudeals.com` are allowed origins (with credentials) in the Sanity project's CORS settings. It is skipped in GitHub Actions, and `/admin/` is blocked in robots.txt.
+
 ### Studio development
 
 ```bash
