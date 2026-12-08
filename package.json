@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/build-pages.mjs",
+    "build": "vite build && node scripts/build-pages.mjs && node scripts/build-admin.mjs",
     "preview": "vite preview"
   },
   "keywords": [],

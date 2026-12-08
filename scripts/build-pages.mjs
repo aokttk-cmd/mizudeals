@@ -579,6 +579,7 @@ ${urls.map(([p, d]) => `  <url><loc>${esc(abs(p))}</loc>${d ? `<lastmod>${d.toIS
 // Only read by Google when the site is at the root of a domain (not a github.io/<repo>/ path).
 write('robots.txt', `User-agent: *
 Disallow: ${SITE_PATH}/go/
+Disallow: ${SITE_PATH}/admin/
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `);
