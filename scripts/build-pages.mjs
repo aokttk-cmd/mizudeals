@@ -16,9 +16,10 @@ import * as sample from '../src/data.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-// The public address of the site, for canonical links and the sitemap. Set the repository
-// variable SITE_URL once you move to your own domain (e.g. https://mizudeals.com).
-const SITE_URL = (process.env.SITE_URL || 'https://aokttk-cmd.github.io/mizudeals').replace(/\/+$/, '');
+// The public address of the site, for canonical links and the sitemap. The default matters:
+// mizudeals.com (Hostinger) builds its own copy without our environment variables.
+// SITE_URL overrides it (e.g. for a staging copy).
+const SITE_URL = (process.env.SITE_URL || 'https://mizudeals.com').replace(/\/+$/, '');
 const SITE_PATH = new URL(SITE_URL).pathname.replace(/\/+$/, '');
 const BRAND = 'Mizu Deals';
 const out = (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
