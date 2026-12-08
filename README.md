@@ -35,6 +35,22 @@ Coupons, stores, guides and FAQs are managed in **Mizu Deals Studio**: https://m
 How it works: `src/cms.js` fetches published content from Sanity's CDN (project `flsjgqi9`, dataset `production`, public read-only).
 If Sanity can't be reached, the site falls back to the sample content in `src/data.js`.
 
+### Store pages and affiliate links
+
+`npm run build` also runs `scripts/build-pages.mjs`, which writes plain HTML pages that Google can rank:
+
+| Page | What it is |
+| --- | --- |
+| `stores/<slug>/coupons/` | One page per store: offers, how-to, FAQ, expired offers, similar stores |
+| `stores/` and `categories/<slug>/` | A–Z directory and one page per category |
+| `go/<slug>/` | Click-out: sends shoppers through the store’s **Affiliate link** (not indexed) |
+| `about/`, `how-we-verify/`, `affiliate-disclosure/` | Trust pages. Edit their text in `scripts/build-pages.mjs` so it matches how you really work |
+| `sitemap.xml`, `robots.txt`, `site-data.json` | For Google, and the fallback copy used if Sanity is down during a deploy |
+
+To earn from a store, fill its **Affiliate** tab in the Studio: the affiliate link from your network, and optionally the network’s **Sub-ID parameter** (Awin `clickref`, Impact `subId1`, CJ `sid`) so its reports show which page and offer each sale came from. The **Store page** tab holds the intro, about text, shipping, FAQs and the team member who checks the codes (add people under **Team member**).
+
+Store pages are rebuilt by the scheduled deploy within about 10 minutes of a change in the Studio. To preview them locally: `npm run build` then `npm run preview`. When the site moves to its own domain, set the repository variable `SITE_URL` (e.g. `https://mizudeals.com`) so canonical links and the sitemap use it.
+
 ### Studio development
 
 ```bash

@@ -33,14 +33,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build site and store pages
+        id: build
+        run: npm run build
+        env:
+          # Set this repository variable when the site moves to its own domain.
+          SITE_URL: ${{ vars.SITE_URL }}
       - name: Snapshot Sanity content into dist/content.json
         id: snapshot
         run: node scripts/snapshot.mjs
       - name: Decide whether to deploy
         id: publish
         # Pushes always deploy; scheduled runs only when the content changed.
-        run: echo "go=${{ github.event_name != 'pull_request' && vars.DEPLOY_PAGES == 'true' && (github.event_name != 'schedule' || steps.snapshot.outputs.changed == 'true') }}" >> "$GITHUB_OUTPUT"
+        run: echo "go=${{ github.event_name != 'pull_request' && vars.DEPLOY_PAGES == 'true' && (github.event_name != 'schedule' || steps.snapshot.outputs.changed == 'true' || steps.build.outputs.changed == 'true') }}" >> "$GITHUB_OUTPUT"
       - name: Upload Pages artifact
         if: steps.publish.outputs.go == 'true'
         uses: actions/upload-pages-artifact@v5
